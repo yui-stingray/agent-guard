@@ -51,8 +51,11 @@ def public_command(record):
         path = Path(value)
         if value in literals:
             argv.append(value)
+        elif (i == 0 and path.is_absolute() and path.name in ('python', 'python3.12')
+              and record['stage'] == 'isolated CPython environment creation'):
+            argv.append('<OUTER_PYTHON>')
         elif i == 0 and path.is_absolute() and path.name == 'python':
-            argv.append('<OUTER_PYTHON>' if record['stage'] == 'isolated CPython environment creation' else '<INNER_PYTHON>')
+            argv.append('<INNER_PYTHON>')
         elif path.is_absolute() and path.name == 'venv':
             argv.append('<INNER_VENV>')
         elif path.is_absolute() and path.parts[-2:] == ('requirements', 'agent-safety-tools.txt'):

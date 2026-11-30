@@ -151,6 +151,31 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'digest changed'):
             exporter.make_summary(self.root, self.root, 'a'*40)
 
+    def test_venv_creation_exports_outer_python(self):
+        for executable in ('/fixture/bin/python3.12', '/fixture/bin/python'):
+            with self.subTest(executable=executable):
+                record = {'stage': 'isolated CPython environment creation',
+                          'argv': [executable, '-m', 'venv', '/fixture/venv']}
+                self.assertEqual(exporter.public_command(record),
+                                 ['<OUTER_PYTHON>', '-m', 'venv', '<INNER_VENV>'])
+
+    def test_pytest_exports_inner_python(self):
+        record = {'stage': 'full toolkit pytest',
+                  'argv': ['/fixture/venv/bin/python', '-m', 'pytest', '-q']}
+        self.assertEqual(exporter.public_command(record), ['<INNER_PYTHON>', '-m', 'pytest', '-q'])
+
+    def test_versioned_outer_python_is_scoped_to_stage_and_position(self):
+        stage = 'isolated CPython environment creation'
+        executable = '/fixture/bin/python3.12'
+        for command_stage, argv in (
+            ('full toolkit pytest', [executable, '-m', 'pytest', '-q']),
+            (stage, ['/fixture/bin/python', '-m', 'venv', executable]),
+            (stage, ['python3.12', '-m', 'venv', '/fixture/venv']),
+            (stage, ['/fixture/bin/python3.13', '-m', 'venv', '/fixture/venv']),
+        ):
+            with self.subTest(stage=command_stage, argv=argv), self.assertRaises(ValueError):
+                exporter.public_command({'stage': command_stage, 'argv': argv})
+
     def test_unrecognized_argv_cannot_leak(self):
         with self.assertRaises(ValueError):
             exporter.public_command({'stage': 'full toolkit pytest', 'argv': ['PRIVATE_VALUE']})
