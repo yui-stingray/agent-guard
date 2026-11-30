@@ -6,6 +6,8 @@ Why: keep static guard releases auditable while the package is still alpha.
 
 ## Unreleased
 
+- Encode filenames in SARIF locations so a finding in a file such as
+  `docs/guide#1.md` opens at the correct source line.
 - Align integrated API report scanning and counts with the standalone scanner,
   removing the separate target-enumeration pass. Counts retain selected
   occurrences, including duplicates and non-text files. Compound-invalid API

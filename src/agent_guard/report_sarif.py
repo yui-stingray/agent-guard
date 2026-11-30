@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
+from urllib.parse import quote, unquote
 
 from .report_core import as_mapping, as_sequence, positive_line_number, redact_text
 from .taxonomy import risk_themes_for_finding
@@ -23,9 +24,8 @@ def sarif_artifact_uri(value: object) -> str:
     parts = [part for part in text.split("/") if part and part != "."]
     if not parts:
         return "agent-guard-evidence"
-    if ".." in parts:
-        return parts[-1] or "agent-guard-evidence"
-    return "/".join(parts)
+    path = parts[-1] if ".." in parts else "/".join(parts)
+    return quote(path, safe="/")
 
 
 def sarif_region(line: object) -> dict[str, int]:
@@ -88,7 +88,8 @@ def append_sarif_result(
             "partialFingerprints": {
                 "primaryLocationLineHash": sarif_fingerprint(
                     rule_id=sarif_id,
-                    uri=uri,
+                    # Keep fingerprints based on the original repository path.
+                    uri=unquote(uri),
                     line=line,
                     message=text,
                 )
